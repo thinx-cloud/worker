@@ -1153,6 +1153,27 @@ describe.each(SHELLS)("infer_platform under %s", (...shell) => {
         expect(r.stderr).not.toMatch(/not found/);
     });
 
+    // mini-wst: thinx.yml `arduino:` section with arduino.source, sketch three folders deep;
+    // it used to infer "unknown" and fail with "No language. Cannot continue builder."
+    test("a top-level platform section names the platform when nothing else does", () => {
+        const yml = "# comment\narduino:\n  platform: espressif\n  arch: esp32\n  board: esp32\n" +
+            "  source: src/ttgo_tdisplay/temperature\n  libs:\n    - \"x\"\nenvironment:\n  target: src/a/environment.h\n";
+        const dir = inferFixture({ "src/ttgo_tdisplay/temperature/temperature.ino": "void setup(){}\n", "thinx.yml": yml });
+        const r = inferPlatform(shell, dir);
+        expect(r.platform).toBe("arduino");
+        expect(r.stderr).toBe("");
+    });
+
+    test("a section never overrides a platform inferred from the files", () => {
+        const dir = inferFixture({ "platformio.ini": SINGLE_ENV_INI, "thinx.yml": "arduino:\n  platform: espressif\n" });
+        expect(inferPlatform(shell, dir).platform).toBe("platformio");
+    });
+
+    test("a commented or nested platform key does not name the platform", () => {
+        const dir = inferFixture({ "thinx.yml": "# arduino:\nfoo:\n  arduino:\n    x: 1\n  platformio: y\n" });
+        expect(inferPlatform(shell, dir).platform).toBe("unknown");
+    });
+
     test("platform names inherited from the caller's environment are ignored", () => {
         const dir = inferFixture({ "platformio.ini": SINGLE_ENV_INI, "thinx.yml": LEGIT_YML["thinx-firmware-esp8266-pio"] });
         const r = inferPlatform(shell, dir, { nodejs: "1", arduino: "1", mongoose: "1" });

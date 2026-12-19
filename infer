@@ -96,6 +96,19 @@ function infer_platform
 			if [[ ! -z $nodejs ]]; then
 				platform="nodejs"
 			fi
+
+			# Still unknown: a top-level platform section (`arduino:` with nested
+			# keys, as the arduino builder reads it) names the platform. Such a
+			# repository keeps its sketch deeper than one folder (arduino.source),
+			# so the *.ino scan above does not find it. The file is only grepped:
+			# the first section name of the five wins, nothing else is read.
+			if [[ "$platform" == "unknown" ]]; then
+				local section
+				section=$(grep -E -m 1 -o '^(platformio|arduino|micropython|mongoose|nodejs)[[:space:]]*:' "$YMLFILE" | tr -d ': \t')
+				case "$section" in
+					platformio|arduino|micropython|mongoose|nodejs) platform="$section" ;;
+				esac
+			fi
 		fi
 
 		echo $platform
