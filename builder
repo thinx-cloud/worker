@@ -851,22 +851,20 @@ case $PLATFORM in
 
 			echo "[arduino] Docker completed <<<" | tee -a "${LOG_PATH}"
 
-			if [[ -f ${WORKDIR}/firmware.bin ]];
+			# The container writes firmware.bin to /opt/workspace, i.e. this
+			# directory ($BUILD_PATH/$REPO_NAME). Not ${WORKDIR}: swarmbuild rewrites
+			# it to the host's /mnt/gluster/thinx path, which this worker cannot see,
+			# so every swarm build was recorded FAILED with a good image on disk.
+			# Not `find -name "*.bin" | head`: that could deploy any .bin in the repo.
+			BIN_FILE="$(pwd)/firmware.bin"
+
+			if [[ -f "$BIN_FILE" ]];
 			then
 				BUILD_SUCCESS=true
-				# TODO: can be more binfiles with partitions!
-				BIN_FILE=$( find $BUILD_PATH/$REPO_NAME -name "*.bin" | head -n 1)
 				echo "BIN_FILE: ${BIN_FILE}" | tee -a "${LOG_PATH}"
 
-				if [[ ! -f $BIN_FILE ]];
-				then
-					echo "BIN_FILE $BIN_FILE not found!"
-					BUILD_SUCCESS=false
-					exit 1
-				fi
-
-				# once again with size limit
-				if [[ -z $(find $BUILD_PATH/$REPO_NAME -name "*.bin" -type f -size +10000c 2>/dev/null) ]];
+				# once again with size limit
+				if [[ -z $(find "$BIN_FILE" -type f -size +10000c 2>/dev/null) ]];
 				then
 					BUILD_SUCCESS=false
 					echo "Docker build failed, build artifact size is below 10k." | tee -a "${LOG_PATH}"

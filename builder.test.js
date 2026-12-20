@@ -812,6 +812,25 @@ describe("builder wiring", () => {
         expect(branch.match(/BUILD_SUCCESS=true/g)).toHaveLength(1);
     });
 
+    // swarmbuild rewrites the global WORKDIR to the host's /mnt/gluster/thinx
+    // path, which the worker cannot see; the arduino branch then looked for
+    // ${WORKDIR}/firmware.bin and recorded every swarm build FAILED although the
+    // container had written firmware.bin into the repository (mini-wst v0.11.2).
+    // It also deployed whatever `find -name "*.bin" | head -n 1` returned first.
+    test("the arduino branch takes firmware.bin from the repository it is in", () => {
+        const start = builder.indexOf("\n\t\tarduino)\n");
+        const end = builder.indexOf("\n\t\tpine64)\n", start);
+        expect(start).toBeGreaterThan(-1);
+        expect(end).toBeGreaterThan(start);
+        const branch = builder.slice(start, end).split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+        expect(branch).not.toMatch(/\$\{?WORKDIR\}?\/firmware\.bin/);
+        expect(branch).toContain('BIN_FILE="$(pwd)/firmware.bin"');
+        expect(branch).toMatch(/if \[\[ -f "\$BIN_FILE" \]\];/);
+        expect(branch).not.toMatch(/find [^\n]*-name "\*\.bin" \| head/);
+        expect(branch.indexOf('BIN_FILE="$(pwd)/firmware.bin"'))
+            .toBeGreaterThan(branch.indexOf("swarmbuild $WORKDIR suculent/arduino-docker-build"));
+    });
+
     test.each(SHELLS)("builder and builder-lib.sh parse under %s", (...shell) => {
         const args = shell.slice(1).concat(["-n"]);
         expect(child_process.spawnSync(shell[0], args.concat([BUILDER])).status).toBe(0);
