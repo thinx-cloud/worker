@@ -47,7 +47,6 @@
 **Infrastructure:**
 - `rollbar` 2.26.5 - Remote error tracking; conditionally initialized in `worker.js` and `class.js`
 - `helmet` 8.1.0 - HTTP security headers (available via Express)
-- `node-schedule` 2.1.1 - Cron-style job scheduling (available; `loop()` method in `class.js`)
 - `uuid` 14.0.0 - UUID generation (available)
 - `chalk` 5.6.2 - Terminal color output (available)
 

@@ -74,7 +74,7 @@ console.log(`... » Job synchronously completed.`);
 `runShell` uses async `spawn`, so the "synchronously completed" comment is wrong. `this.running` is cleared before the build finishes, so the `if (this.running == true)` guard at `class.js:293` won't reliably block a second concurrent job. Multiple builds can overlap on one worker.
 
 ### Polling loop is never scheduled
-`class.js:316-322` defines `loop()` which emits `poll`, and `node-schedule` is a dependency (`package.json:22`), but `worker.js` never imports `node-schedule` and never calls `worker.loop()`. The poll-based job pickup appears unwired in the current entrypoint — jobs only arrive via server-pushed `job` events. Either dead code or a missing scheduler.
+`class.js:316-322` defines `loop()` which emits `poll`, but `worker.js` never calls `worker.loop()` (the unused `node-schedule` dependency was removed 2026-12-21). The poll-based job pickup appears unwired in the current entrypoint — jobs only arrive via server-pushed `job` events. Either dead code or a missing scheduler.
 
 ### Inconsistent Rollbar configuration
 - `class.js:1` initializes Rollbar from `process.env.ROLLBAR_TOKEN`.
